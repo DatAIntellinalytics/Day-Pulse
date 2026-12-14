@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>DayPulse — Screen Time &amp; Food Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">DP</div>
+        <div>
+          <h1 class="brand-title">DayPulse</h1>
+          <p class="brand-subtitle">Screen Time &amp; Food Tracker</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="date-nav" id="dashboard-date-controls" aria-label="Choose date">
+          <button type="button" class="btn btn-icon" id="prev-day-btn" aria-label="Previous day" title="Previous day">
+            &lsaquo;
+          </button>
+          <input type="date" id="date-picker" class="date-picker" aria-label="Select date" />
+          <button type="button" class="btn btn-icon" id="next-day-btn" aria-label="Next day" title="Next day">
+            &rsaquo;
+          </button>
+        </div>
+        <button type="button" class="btn btn-ghost hidden" id="today-btn">
+          Today
+        </button>
+        <button type="button" class="btn btn-ghost" id="clear-day-btn">
+          Clear Day
+        </button>
+        <button
+          type="button"
+          class="btn btn-theme"
+          id="theme-toggle-btn"
+          aria-label="Switch to dark mode"
+          title="Switch to dark mode"
+        >
+          <!-- Moon icon (shown in light mode) -->
+          <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <!-- Sun icon (shown in dark mode) -->
+          <svg class="icon-sun hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Navigation Tabs -->
+    <nav class="container tab-bar" aria-label="Main sections">
+      <button
+        type="button"
+        class="tab-btn active"
+        id="tab-dashboard"
+        data-tab="dashboard"
+        aria-selected="true"
+      >
+        Dashboard
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        id="tab-analytics"
+        data-tab="analytics"
+        aria-selected="false"
+      >
+        Analytics
+      </button>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <!-- Optional warning banner if browser storage is unavailable (e.g. Private Browsing) -->
+    <div class="storage-banner hidden" id="storage-banner" role="alert">
+      Browser storage is restricted (for example, Private Browsing). Your entries will stay active until you close this tab—use <strong>Export JSON</strong> below to save a copy.
+    </div>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <div id="view-dashboard" class="tab-panel">
+
+    <!-- Daily Summary Cards -->
+    <section class="summary-grid" aria-label="Daily Summary">
+      <!-- Screen Time Summary -->
+      <article class="card summary-card">
+        <div class="summary-header">
+          <span class="pill pill-indigo">Screen Time</span>
+          <label class="goal-control" for="screen-goal-input">
+            Limit:
+            <input
+              type="number"
+              inputmode="numeric"
+              id="screen-goal-input"
+              min="15"
+              max="1440"
+              step="15"
+              value="360"
+              aria-label="Daily screen time limit in minutes"
+            />
+            min
+          </label>
+        </div>
+
+        <div class="summary-metric">
+          <span class="metric-value" id="total-screen-time">0h 0m</span>
+          <span class="metric-sub" id="screen-remaining">360 min left</span>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="screen-progress-track">
+          <div class="progress-fill progress-indigo" id="screen-progress-fill" style="width: 0%"></div>
+        </div>
+      </article>
+
+      <!-- Food / Meals Summary -->
+      <article class="card summary-card">
+        <div class="summary-header">
+          <span class="pill pill-purple" id="food-pill">Food Log</span>
+          <label class="goal-control" for="meal-goal-input">
+            Goal:
+            <input
+              type="number"
+              inputmode="numeric"
+              id="meal-goal-input"
+              min="1"
+              max="20"
+              step="1"
+              value="4"
+              aria-label="Daily meal goal"
+            />
+            meals
+          </label>
+        </div>
+
+        <div class="summary-metric">
+          <span class="metric-value" id="total-meals">0 meals</span>
+          <span class="metric-sub" id="meals-remaining">4 meals remaining</span>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meal-progress-track">
+          <div class="progress-fill progress-purple" id="meal-progress-fill" style="width: 0%"></div>
+        </div>
+      </article>
+
+      <!-- Daily Activity Snapshot -->
+      <article class="card summary-card snapshot-card">
+        <div class="summary-header">
+          <span class="pill pill-slate" id="selected-date-label">Today</span>
+        </div>
+
+        <div class="snapshot-stats">
+          <div class="snapshot-item">
+            <span class="snapshot-number" id="screen-count">0</span>
+            <span class="snapshot-label">Screen sessions</span>
+          </div>
+          <div class="snapshot-divider"></div>
+          <div class="snapshot-item">
+            <span class="snapshot-number" id="food-count">0</span>
+            <span class="snapshot-label">Meals logged</span>
+          </div>
+        </div>
+
+        <p class="snapshot-note" id="daily-status-note">
+          Start logging your screen time and meals below.
+        </p>
+      </article>
+    </section>
+
+    <!-- Visual Breakdown / Charts Section -->
+    <section class="charts-grid" aria-label="Daily Breakdown Charts">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Screen Time by Category</h2>
+            <p class="card-subtitle">Where your screen minutes go on this day</p>
+          </div>
+        </div>
+        <div class="chart-body" id="screen-chart">
+          <p class="empty-state">Add screen time entries to see your category breakdown.</p>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Food by Meal Type</h2>
+            <p class="card-subtitle">How your food entries are distributed on this day</p>
+          </div>
+        </div>
+        <div class="chart-body" id="food-chart">
+          <p class="empty-state">Add food entries to see your meal breakdown.</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Trackers Section (Forms + Lists) -->
+    <section class="trackers-grid" aria-label="Daily Trackers">
+      <!-- Screen Time Tracker -->
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Log Screen Time</h2>
+            <p class="card-subtitle">Track apps, websites, or devices you used</p>
+          </div>
+        </div>
+
+        <form class="entry-form" id="screen-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="screen-date">Date</label>
+              <input
+                type="date"
+                id="screen-date"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="screen-category">Category</label>
+              <select id="screen-category">
+                <option value="Work & Study">Work &amp; Study</option>
+                <option value="Social Media">Social Media</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Gaming">Gaming</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="screen-app">App or Activity</label>
+              <input
+                type="text"
+                id="screen-app"
+                placeholder="e.g. YouTube, VS Code"
+                autocomplete="off"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="screen-minutes">Duration (min)</label>
+              <input
+                type="number"
+                inputmode="numeric"
+                id="screen-minutes"
+                min="1"
+                max="1440"
+                placeholder="e.g. 45"
+                required
+              />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-indigo">Add Screen Time</button>
+        </form>
+
+        <div class="list-section">
+          <h3 class="list-title" id="screen-list-title">Today's Screen Log</h3>
+          <ul class="entry-list" id="screen-list">
+            <li class="empty-state">No screen time logged yet.</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- Food Tracker -->
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2>Log Food &amp; Meals</h2>
+            <p class="card-subtitle">Keep track of what you eat and how much</p>
+          </div>
+        </div>
+
+        <form class="entry-form" id="food-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="food-date">Date</label>
+              <input
+                type="date"
+                id="food-date"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="food-meal-type">Meal Type</label>
+              <select id="food-meal-type">
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option>
+                <option value="Snack">Snack</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="food-name">Food or Meal</label>
+              <input
+                type="text"
+                id="food-name"
+                placeholder="e.g. Oatmeal, Chicken"
+                autocomplete="off"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="food-quantity">Quantity</label>
+              <input
+                type="text"
+                id="food-quantity"
+                placeholder="e.g. 1 bowl, 200g"
+                autocomplete="off"
+                required
+              />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-emerald">Add Food Entry</button>
+        </form>
+
+        <div class="list-section">
+          <h3 class="list-title" id="food-list-title">Today's Food Log</h3>
+          <ul class="entry-list" id="food-list">
+            <li class="empty-state">No meals logged yet.</li>
+          </ul>
+        </div>
+      </article>
+    </section>
+
+    <!-- Historical Data & Backup Section -->
+    <section class="history-section" aria-label="History and Backup">
+      <article class="card">
+        <div class="card-header history-header">
+          <div>
+            <h2>Saved History</h2>
+            <p class="card-subtitle">Tap any past day to view or edit its logs</p>
+          </div>
+
+          <div class="backup-actions">
+            <button type="button" class="btn btn-ghost" id="export-btn">
+              Export JSON
+            </button>
+            <button type="button" class="btn btn-ghost" id="import-btn">
+              Import JSON
+            </button>
+            <input
+              type="file"
+              id="import-file-input"
+              accept=".json,application/json"
+              class="hidden"
+            />
+          </div>
+        </div>
+
+        <ul class="history-list" id="history-list">
+          <li class="empty-state">Your saved days will appear here once you log entries.</li>
+        </ul>
+      </article>
+    </section>
+    </div>
+
+    <!-- ==================== ANALYTICS VIEW ==================== -->
+    <div id="view-analytics" class="tab-panel hidden">
+      <!-- Analytics Controls Bar -->
+      <section class="card analytics-toolbar" aria-label="Analytics range filter">
+        <div>
+          <h2 class="analytics-heading">Historical Analytics</h2>
+          <p class="card-subtitle" id="analytics-range-subtitle">
+            Review your screen time and meals across past days and months
+          </p>
+        </div>
+
+        <div class="analytics-filters">
+          <div class="segmented-control" role="group" aria-label="Time range">
+            <button type="button" class="seg-btn active" data-range="7d">7 Days</button>
+            <button type="button" class="seg-btn" data-range="30d">30 Days</button>
+            <button type="button" class="seg-btn" data-range="month">Month</button>
+            <button type="button" class="seg-btn" data-range="all">All Time</button>
+          </div>
+
+          <input
+            type="month"
+            id="analytics-month-picker"
+            class="month-picker hidden"
+            aria-label="Choose month"
+          />
+        </div>
+      </section>
+
+      <!-- Analytics KPI Row -->
+      <section class="analytics-kpi-grid" aria-label="Analytics Summary">
+        <article class="card kpi-card">
+          <span class="pill pill-indigo">Total Screen Time</span>
+          <div class="kpi-value" id="kpi-total-screen">0h 0m</div>
+          <div class="kpi-sub" id="kpi-avg-screen">Avg: 0h 0m / day</div>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="pill pill-emerald">Total Meals</span>
+          <div class="kpi-value" id="kpi-total-meals">0 meals</div>
+          <div class="kpi-sub" id="kpi-avg-meals">Avg: 0.0 / day</div>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="pill pill-slate">Days Tracked</span>
+          <div class="kpi-value" id="kpi-days-tracked">0 days</div>
+          <div class="kpi-sub" id="kpi-screen-adherence">0 days within screen limit</div>
+        </article>
+
+        <article class="card kpi-card">
+          <span class="pill pill-purple">Meal Goal Hit</span>
+          <div class="kpi-value" id="kpi-meal-hits">0 days</div>
+          <div class="kpi-sub" id="kpi-meal-over">0 days over meal limit</div>
+        </article>
+      </section>
+
+      <!-- Trend Bar Charts -->
+      <section class="charts-grid" aria-label="Trend Bar Charts">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 id="screen-trend-title">Screen Time Trend</h2>
+              <p class="card-subtitle">Daily minutes vs your screen time limit (red = over limit)</p>
+            </div>
+          </div>
+          <div class="bar-chart-wrap" id="analytics-screen-bar-chart">
+            <p class="empty-state">Log entries to see your screen time trend chart.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2 id="food-trend-title">Meals Logged Trend</h2>
+              <p class="card-subtitle">Purple (&lt; goal), Green (= goal), Red (&gt; goal)</p>
+            </div>
+          </div>
+          <div class="bar-chart-wrap" id="analytics-food-bar-chart">
+            <p class="empty-state">Log meals to see your daily meals chart.</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- Pie / Donut Charts -->
+      <section class="charts-grid" aria-label="Distribution Pie Charts">
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Screen Time Breakdown</h2>
+              <p class="card-subtitle">Share of screen time by category in this period</p>
+            </div>
+          </div>
+          <div class="pie-layout" id="analytics-screen-pie">
+            <p class="empty-state">No screen time data in this range.</p>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-header">
+            <div>
+              <h2>Food Breakdown</h2>
+              <p class="card-subtitle">Share of meals by meal type in this period</p>
+            </div>
+          </div>
+          <div class="pie-layout" id="analytics-food-pie">
+            <p class="empty-state">No food entries in this range.</p>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>DayPulse &middot; Your history is saved privately in your browser's local storage.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
